@@ -42,3 +42,7 @@
     public static int d(...);
     public static int i(...);
 }
+
+# Go/gomobile AAR (Tailscale tsnet bridge)
+-keep class tailnetbridge.** { *; }
+-keep class go.** { *; }

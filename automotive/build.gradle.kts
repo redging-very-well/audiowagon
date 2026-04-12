@@ -14,8 +14,16 @@ plugins {
 
 android {
     namespace = "de.moleman1024.audiowagon"
+    signingConfigs {
+        create("release") {
+            storeFile = file("../audiowagon-release.jks")
+            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+            keyAlias = "audiowagon"
+            keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+        }
+    }
     defaultConfig {
-        applicationId = "de.moleman1024.audiowagon"
+        applicationId = "de.moleman1024.audiowagon.tailscale.subsonic"
         minSdk = 29
         compileSdk = 36
         //noinspection OldTargetApi
@@ -31,6 +39,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
         create("emulatorSDCard") {
             initWith(getByName("debug"))
