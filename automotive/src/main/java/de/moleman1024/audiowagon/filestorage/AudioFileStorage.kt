@@ -35,6 +35,8 @@ import de.moleman1024.audiowagon.filestorage.local.LocalFileStorageLocation
 import de.moleman1024.audiowagon.filestorage.sd.SDCardAudioDataSource
 import de.moleman1024.audiowagon.filestorage.sd.SDCardMediaDevice
 import de.moleman1024.audiowagon.filestorage.sd.SDCardStorageLocation
+import de.moleman1024.audiowagon.filestorage.subsonic.SubsonicMediaDevice
+import de.moleman1024.audiowagon.filestorage.subsonic.SubsonicStorageLocation
 import de.moleman1024.audiowagon.filestorage.usb.USBAudioDataSource
 import de.moleman1024.audiowagon.filestorage.usb.USBDeviceConnections
 import de.moleman1024.audiowagon.filestorage.usb.USBDeviceStorageLocation
@@ -208,6 +210,9 @@ open class AudioFileStorage(
             }
             is LocalFileMediaDevice -> {
                 LocalFileStorageLocation(device)
+            }
+            is SubsonicMediaDevice -> {
+                SubsonicStorageLocation(device)
             }
             else -> {
                 throw RuntimeException("Unhandled device type when creating storage location: $device")

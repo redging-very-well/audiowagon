@@ -214,4 +214,22 @@ improve the app (requires internet connection).</string>
     <string name="setting_equalizer_and_balance_title">Equalizer &amp; Balance</string>
     <string name="setting_balance_title">Balance</string>
     <string name="setting_balance_reset_to_center">Reset to center</string>
+
+    <!-- Subsonic / Tailscale settings -->
+    <string name="setting_subsonic_category_title">Subsonic / Navidrome</string>
+    <string name="setting_subsonic_enabled">Enable Subsonic streaming</string>
+    <string name="setting_subsonic_enabled_desc">Stream music from your home Navidrome/Subsonic server via Tailscale</string>
+    <string name="setting_subsonic_server_url">Server URL</string>
+    <string name="setting_subsonic_server_url_desc">e.g. http://100.x.y.z:4533 (Tailscale IP)</string>
+    <string name="setting_subsonic_username">Username</string>
+    <string name="setting_subsonic_password">Password</string>
+    <string name="setting_tailscale_auth_key">Tailscale auth key</string>
+    <string name="setting_tailscale_auth_key_desc">Pre-generated key from Tailscale admin console</string>
+    <string name="setting_tailscale_hostname">Tailscale hostname</string>
+    <string name="setting_tailscale_hostname_desc">Name this device will appear as on your tailnet</string>
+    <string name="setting_subsonic_status_title">Connection status</string>
+    <string name="setting_subsonic_status_unknown">Not connected</string>
+    <string name="setting_subsonic_status_connected">Connected</string>
+    <string name="setting_subsonic_status_error">Connection failed</string>
+    <string name="setting_subsonic_test_connection">Test connection</string>
 </resources>

@@ -122,6 +122,55 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:entryValues="@array/view_tab_settings_values" />
     </PreferenceCategory>
     <PreferenceCategory
+            app:title="@string/setting_subsonic_category_title"
+            app:icon="@drawable/cloud_download">
+        <SwitchPreferenceCompat
+                app:key="subsonicEnabled"
+                app:title="@string/setting_subsonic_enabled"
+                app:summary="@string/setting_subsonic_enabled_desc"
+                app:persistent="true"
+                app:defaultValue="false" />
+        <EditTextPreference
+                app:key="subsonicServerUrl"
+                app:title="@string/setting_subsonic_server_url"
+                app:summary="@string/setting_subsonic_server_url_desc"
+                app:persistent="true"
+                app:defaultValue="" />
+        <EditTextPreference
+                app:key="subsonicUsername"
+                app:title="@string/setting_subsonic_username"
+                app:persistent="true"
+                app:defaultValue="" />
+        <EditTextPreference
+                app:key="subsonicPassword"
+                app:title="@string/setting_subsonic_password"
+                app:persistent="true"
+                app:defaultValue="" />
+        <EditTextPreference
+                app:key="tailscaleAuthKey"
+                app:title="@string/setting_tailscale_auth_key"
+                app:summary="@string/setting_tailscale_auth_key_desc"
+                app:persistent="true"
+                app:defaultValue="" />
+        <EditTextPreference
+                app:key="tailscaleHostname"
+                app:title="@string/setting_tailscale_hostname"
+                app:summary="@string/setting_tailscale_hostname_desc"
+                app:persistent="true"
+                app:defaultValue="audiowagon" />
+        <Preference
+                app:key="subsonicConnectionStatus"
+                app:persistent="false"
+                app:selectable="false"
+                app:title="@string/setting_subsonic_status_title"
+                app:summary="@string/setting_subsonic_status_unknown" />
+        <Preference
+                app:key="subsonicTestConnection"
+                app:persistent="false"
+                app:selectable="true"
+                app:title="@string/setting_subsonic_test_connection" />
+    </PreferenceCategory>
+    <PreferenceCategory
             app:title="@string/setting_general_category_title"
             app:icon="@drawable/handyman">
         <SwitchPreferenceCompat

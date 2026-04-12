@@ -74,6 +74,8 @@ android {
 }
 
 dependencies {
+    // tsnet AAR for Tailscale userspace networking
+    implementation(files("libs/libtailnet.aar"))
     // for Widget.MaterialComponents.Toolbar and others
     implementation(libs.google.android.material)
     // for preferences via XML and widgets like Seekbar
