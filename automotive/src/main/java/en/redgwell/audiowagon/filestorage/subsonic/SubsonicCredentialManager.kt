@@ -17,6 +17,7 @@ const val SHARED_PREF_SUBSONIC_SERVER_URL = "subsonicServerUrl"
 const val SHARED_PREF_SUBSONIC_USERNAME = "subsonicUsername"
 const val SHARED_PREF_SUBSONIC_PASSWORD = "subsonicPassword"
 const val SHARED_PREF_TAILSCALE_AUTH_KEY = "tailscaleAuthKey"
+const val SHARED_PREF_TAILSCALE_AUTH_KEY_URL = "tailscaleAuthKeyUrl"
 const val SHARED_PREF_TAILSCALE_HOSTNAME = "tailscaleHostname"
 
 /**
@@ -64,6 +65,10 @@ class SubsonicCredentialManager(private val context: Context) {
         logger.debug(TAG, "Storing Tailscale auth key")
         sharedPrefs.edit().putString(SHARED_PREF_TAILSCALE_AUTH_KEY, key).apply()
     }
+
+    fun getTailscaleAuthKeyUrl(): String =
+        sharedPrefs.getString(SHARED_PREF_TAILSCALE_AUTH_KEY_URL, "http://10.0.0.10:81/ts-auth-key.txt")
+            ?: "http://10.0.0.10:81/ts-auth-key.txt"
 
     fun getTailscaleHostname(): String =
         sharedPrefs.getString(SHARED_PREF_TAILSCALE_HOSTNAME, "audiowagon") ?: "audiowagon"

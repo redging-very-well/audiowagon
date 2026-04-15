@@ -148,16 +148,17 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:persistent="true"
                 app:defaultValue="" />
         <EditTextPreference
-                app:key="tailscaleAuthKey"
-                app:title="@string/setting_tailscale_auth_key"
+                app:key="tailscaleAuthKeyUrl"
+                app:title="@string/setting_tailscale_auth_key_url"
                 app:persistent="true"
-                app:defaultValue="" />
+                app:defaultValue="http://10.0.0.10:81/ts-auth-key.txt"
+                app:useSimpleSummaryProvider="true" />
         <Preference
-                app:key="tailscalePasteAuthKey"
+                app:key="tailscaleFetchAuthKey"
                 app:persistent="false"
                 app:selectable="true"
-                app:title="@string/setting_tailscale_paste_auth_key"
-                app:summary="@string/setting_tailscale_paste_auth_key_desc" />
+                app:title="@string/setting_tailscale_fetch_auth_key"
+                app:summary="@string/setting_tailscale_auth_key_not_set" />
         <EditTextPreference
                 app:key="tailscaleHostname"
                 app:title="@string/setting_tailscale_hostname"

@@ -224,9 +224,9 @@ improve the app (requires internet connection).</string>
     <string name="setting_subsonic_username">Username</string>
     <string name="setting_subsonic_password">Password</string>
     <string name="setting_tailscale_auth_key">Tailscale auth key</string>
-    <string name="setting_tailscale_auth_key_desc">Pre-generated key from Tailscale admin console</string>
-    <string name="setting_tailscale_paste_auth_key">Paste auth key from clipboard</string>
-    <string name="setting_tailscale_paste_auth_key_desc">Tap to paste your Tailscale auth key from clipboard</string>
+    <string name="setting_tailscale_auth_key_url">Auth key URL</string>
+    <string name="setting_tailscale_fetch_auth_key">Fetch auth key from URL</string>
+    <string name="setting_tailscale_auth_key_fetching">Fetching…</string>
     <string name="setting_tailscale_hostname">Tailscale hostname</string>
     <string name="setting_tailscale_hostname_desc">Name this device will appear as on your tailnet</string>
     <string name="setting_tailscale_status_title">Tailscale status</string>

@@ -7,7 +7,6 @@ package en.redgwell.audiowagon.activities
 
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import android.text.format.Formatter.formatShortFileSize
@@ -39,7 +38,7 @@ private const val PREF_MANAGE_STORAGE = "manageStorage"
 private const val PREF_LEGAL_DISCLAIMER = "legalDisclaimer"
 private const val PREF_READ_METADATA_NOW = "readMetaDataNow"
 private const val PREF_VERSION = "version"
-private const val PREF_TAILSCALE_PASTE_AUTH_KEY = "tailscalePasteAuthKey"
+private const val PREF_TAILSCALE_PASTE_AUTH_KEY = "tailscaleFetchAuthKey"
 private const val PREF_TAILSCALE_TEST_CONNECTION = "tailscaleTestConnection"
 private const val PREF_TAILSCALE_CONNECTION_STATUS = "tailscaleConnectionStatus"
 private const val PREF_SUBSONIC_TEST_CONNECTION = "subsonicTestConnection"
@@ -107,7 +106,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private val subsonicPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             "subsonicServerUrl", "subsonicUsername", "subsonicPassword",
-            "tailscaleAuthKey", "tailscaleHostname" -> {
+            "tailscaleAuthKey", "tailscaleAuthKeyUrl", "tailscaleHostname" -> {
                 updateSubsonicSettingsSummaries()
             }
         }
@@ -485,7 +484,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     settingsActivity.showLog()
                 }
                 PREF_TAILSCALE_PASTE_AUTH_KEY -> {
-                    pasteAuthKeyFromClipboard()
+                    fetchAuthKeyFromUrl()
                 }
                 PREF_TAILSCALE_TEST_CONNECTION -> {
                     testTailscaleConnection()
@@ -523,7 +522,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val ctx = context ?: return
         val credManager = SubsonicCredentialManager(ctx)
 
-        // Password: show "Password set" or "Not set" (never show actual password)
+        // Password: show "Password set" or "Not set"
         val passwordPref = findPreference<EditTextPreference>("subsonicPassword")
         passwordPref?.summary = if (credManager.getPassword().isNotBlank()) {
             getString(R.string.setting_subsonic_password_set)
@@ -531,33 +530,58 @@ class SettingsFragment : PreferenceFragmentCompat() {
             getString(R.string.setting_subsonic_password_not_set)
         }
 
-        // Tailscale auth key: show first 8 chars or "Not set"
-        val authKeyPref = findPreference<EditTextPreference>("tailscaleAuthKey")
+        // Fetch auth key button: show current key status
+        val fetchPref = findPreference<Preference>(PREF_TAILSCALE_PASTE_AUTH_KEY)
         val authKey = credManager.getTailscaleAuthKey()
-        authKeyPref?.summary = if (authKey.isNotBlank()) {
+        fetchPref?.summary = if (authKey.isNotBlank()) {
             getString(R.string.setting_tailscale_auth_key_set, authKey.take(8))
         } else {
             getString(R.string.setting_tailscale_auth_key_not_set)
         }
     }
 
-    private fun pasteAuthKeyFromClipboard() {
+    private fun fetchAuthKeyFromUrl() {
         val ctx = context ?: return
-        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = clipboard.primaryClip
-        if (clip != null && clip.itemCount > 0) {
-            val pastedText = clip.getItemAt(0).text?.toString()?.trim() ?: ""
-            if (pastedText.isNotBlank()) {
-                val credManager = SubsonicCredentialManager(ctx)
-                credManager.setTailscaleAuthKey(pastedText)
-                // Also update the EditTextPreference value so it stays in sync
-                findPreference<EditTextPreference>("tailscaleAuthKey")?.text = pastedText
-                updateSubsonicSettingsSummaries()
-                Toast.makeText(ctx, R.string.setting_tailscale_auth_key_pasted, Toast.LENGTH_SHORT).show()
-                return
+        val credManager = SubsonicCredentialManager(ctx)
+        val url = credManager.getTailscaleAuthKeyUrl()
+
+        val fetchPref = findPreference<Preference>(PREF_TAILSCALE_PASTE_AUTH_KEY)
+        fetchPref?.summary = getString(R.string.setting_tailscale_auth_key_fetching)
+
+        if (url.isBlank()) {
+            fetchPref?.summary = "❌ Auth key URL not set"
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                val key = withContext(Dispatchers.IO) {
+                    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    connection.connectTimeout = 5000
+                    connection.readTimeout = 5000
+                    try {
+                        val responseCode = connection.responseCode
+                        if (responseCode != 200) {
+                            throw IOException("HTTP $responseCode from $url")
+                        }
+                        connection.inputStream.bufferedReader().readText().trim()
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+
+                if (key.isNotBlank()) {
+                    credManager.setTailscaleAuthKey(key)
+                    updateSubsonicSettingsSummaries()
+                    Toast.makeText(ctx, R.string.setting_tailscale_auth_key_pasted, Toast.LENGTH_SHORT).show()
+                } else {
+                    fetchPref?.summary = "❌ Response was empty"
+                }
+            } catch (e: Exception) {
+                logger.exception(TAG, "Failed to fetch auth key from $url", e)
+                fetchPref?.summary = "❌ ${e.message ?: "Unknown error"}"
             }
         }
-        Toast.makeText(ctx, R.string.setting_tailscale_auth_key_clipboard_empty, Toast.LENGTH_SHORT).show()
     }
 
     private fun testTailscaleConnection() {
