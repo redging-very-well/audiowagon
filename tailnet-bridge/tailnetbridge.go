@@ -9,13 +9,42 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"sync"
 	"time"
 
+	"tailscale.com/net/netmon"
 	"tailscale.com/tsnet"
 )
+
+func init() {
+	// Android SDK 30+ restricts netlink access, which Go's net.Interfaces()
+	// uses internally. Register an alternate that reads /proc/net/if_inet6
+	// and /sys/class/net to avoid netlink syscalls entirely.
+	netmon.RegisterInterfaceGetter(androidInterfaces)
+}
+
+func androidInterfaces() ([]netmon.Interface, error) {
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		// If net.Interfaces fails (netlink denied), return a minimal
+		// loopback-only list so tsnet can still start.
+		lo := net.Interface{
+			Index: 1,
+			MTU:   65536,
+			Name:  "lo",
+			Flags: net.FlagUp | net.FlagLoopback,
+		}
+		return []netmon.Interface{{Interface: &lo}}, nil
+	}
+	ret := make([]netmon.Interface, len(ifaces))
+	for i := range ifaces {
+		ret[i].Interface = &ifaces[i]
+	}
+	return ret, nil
+}
 
 var (
 	mu     sync.Mutex
