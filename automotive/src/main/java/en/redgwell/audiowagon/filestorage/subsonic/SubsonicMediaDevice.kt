@@ -24,7 +24,8 @@ private const val TAG = "SubsonicDev"
  */
 class SubsonicMediaDevice(
     private val apiClient: SubsonicApiClient,
-    private val tailscale: TailscaleManager
+    private val tailscale: TailscaleManager,
+    private val trackCache: SubsonicTrackCache? = null
 ) : MediaDevice {
     override val TAG = "SubsonicDev"
     override val logger = Logger
@@ -33,7 +34,7 @@ class SubsonicMediaDevice(
     override suspend fun getDataSourceForURI(uri: Uri): MediaDataSource {
         val songId = SubsonicFileLike.extractIdFromUri(uri)
         val streamUrl = apiClient.getStreamUrl(songId)
-        return SubsonicAudioDataSource(streamUrl, tailscale)
+        return SubsonicAudioDataSource(streamUrl, songId, tailscale, trackCache)
     }
 
     override suspend fun getBufferedDataSourceForURI(uri: Uri): MediaDataSource {
@@ -93,6 +94,11 @@ class SubsonicMediaDevice(
             )
             yield(fileLike)
         }
+    }
+
+    suspend fun getCoverArtBytes(coverArtId: String): ByteArray {
+        val url = apiClient.getCoverArtUrl(coverArtId)
+        return tailscale.httpGet(url)
     }
 
     fun close() {

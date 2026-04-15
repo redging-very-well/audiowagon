@@ -26,7 +26,9 @@ private const val TAG = "SubsonicDS"
  */
 class SubsonicAudioDataSource(
     private val streamUrl: String,
-    private val tailscale: TailscaleManager
+    private val songId: String,
+    private val tailscale: TailscaleManager,
+    private val trackCache: SubsonicTrackCache?
 ) : MediaDataSource() {
     private val logger = Logger
     private var audioData: ByteArray? = null
@@ -46,12 +48,22 @@ class SubsonicAudioDataSource(
         }
 
         try {
+            // Check disk cache first
+            val cached = trackCache?.get(songId)
+            if (cached != null) {
+                audioData = cached
+                return
+            }
+
             logger.debug(TAG, "Downloading audio from Subsonic: $streamUrl")
             val data = runBlocking {
                 tailscale.httpGet(streamUrl)
             }
             logger.debug(TAG, "Downloaded ${data.size} bytes")
             audioData = data
+
+            // Store in disk cache
+            trackCache?.put(songId, data)
         } catch (e: Exception) {
             val ioException = IOException("Failed to download audio: ${e.message}", e)
             downloadError = ioException

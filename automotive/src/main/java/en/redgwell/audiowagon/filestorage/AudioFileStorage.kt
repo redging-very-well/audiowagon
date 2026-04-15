@@ -38,6 +38,7 @@ import en.redgwell.audiowagon.filestorage.sd.SDCardStorageLocation
 import en.redgwell.audiowagon.filestorage.subsonic.SubsonicCredentialManager
 import en.redgwell.audiowagon.filestorage.subsonic.SubsonicMediaDevice
 import en.redgwell.audiowagon.filestorage.subsonic.SubsonicStorageLocation
+import en.redgwell.audiowagon.filestorage.subsonic.SubsonicTrackCache
 import en.redgwell.audiowagon.filestorage.subsonic.TailscaleManager
 import en.redgwell.audiowagon.filestorage.subsonic.api.SubsonicApiClient
 import en.redgwell.audiowagon.filestorage.usb.USBAudioDataSource
@@ -315,7 +316,8 @@ open class AudioFileStorage(
                     tailscale.start(credManager.getTailscaleAuthKey(), credManager.getTailscaleHostname())
                 }
                 val apiClient = SubsonicApiClient(credManager, tailscale)
-                val device = SubsonicMediaDevice(apiClient, tailscale)
+                val trackCache = SubsonicTrackCache(context)
+                val device = SubsonicMediaDevice(apiClient, tailscale, trackCache)
                 addDevice(device)
                 logger.info(TAG, "Subsonic media device registered successfully")
             } catch (exc: Exception) {

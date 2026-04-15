@@ -261,8 +261,15 @@ class AudioItemLibrary(
             browsPlayableFlags = MediaBrowser.MediaItem.FLAG_PLAYABLE
         )
 
+        // Create album art source if cover art is available
+        val albumArtSource = if (!file.coverArtId.isNullOrBlank()) {
+            GeneralFile(SubsonicFileLike.createSubsonicUri("art", file.coverArtId!!))
+        } else {
+            null
+        }
+
         try {
-            repo.populateDatabaseFrom(audioFile, metadata, null)
+            repo.populateDatabaseFrom(audioFile, metadata, albumArtSource)
             repo.populateDatabaseFromFileOrDir(audioFile)
             repo.hasUpdatedDatabase = true
         } catch (exc: Exception) {
@@ -936,6 +943,7 @@ class AudioItemLibrary(
                 if (albumArtResized != null) {
                     logger.debug(TAG, "Found album art in directory with size ${albumArtResized.size} for: ${file.uri}")
                     recentAudioItemToAlbumArtMap[file.uri.toString()] = albumArtResized
+                    albumArtLibrary?.storeEmbeddedAlbumArtBytesOnDisk(albumArtResized, albumArtID)
                 }
                 return albumArtResized
             }

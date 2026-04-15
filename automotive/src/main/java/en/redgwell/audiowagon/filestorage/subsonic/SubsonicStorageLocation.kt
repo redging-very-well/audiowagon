@@ -101,7 +101,13 @@ class SubsonicStorageLocation(
     }
 
     override suspend fun getByteArrayForURI(uri: Uri): ByteArray {
-        throw UnsupportedOperationException("Subsonic does not support raw byte access for arbitrary URIs")
+        // Handle cover art requests: subsonic://subsonic/art/{coverArtId}
+        val pathSegments = uri.pathSegments
+        if (pathSegments?.firstOrNull() == "art" && pathSegments.size >= 2) {
+            val coverArtId = pathSegments[1]
+            return device.getCoverArtBytes(coverArtId)
+        }
+        throw UnsupportedOperationException("Subsonic does not support raw byte access for: $uri")
     }
 
     override suspend fun getInputStreamForURI(uri: Uri): InputStream {
