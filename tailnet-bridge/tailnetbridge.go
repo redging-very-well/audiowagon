@@ -38,10 +38,17 @@ func Start(authKey, stateDir, hostname string) error {
 		return fmt.Errorf("create state dir: %w", err)
 	}
 
+	// Android restricts netlink access for non-system apps.
+	// These settings tell tsnet/Go to skip host network probing
+	// that would otherwise fail with "netlinkrib: permission denied".
+	os.Setenv("TS_DEBUG_NETMON_SKIP_NETLINK", "1")
+	os.Setenv("TS_DEBUG_PORTMAPPER_DISABLE", "1")
+
 	s := &tsnet.Server{
-		AuthKey:  authKey,
-		Dir:      stateDir,
-		Hostname: hostname,
+		AuthKey:   authKey,
+		Dir:       stateDir,
+		Hostname:  hostname,
+		Ephemeral: true,
 	}
 
 	if err := s.Start(); err != nil {
