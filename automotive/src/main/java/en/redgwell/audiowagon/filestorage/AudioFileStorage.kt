@@ -35,8 +35,11 @@ import en.redgwell.audiowagon.filestorage.local.LocalFileStorageLocation
 import en.redgwell.audiowagon.filestorage.sd.SDCardAudioDataSource
 import en.redgwell.audiowagon.filestorage.sd.SDCardMediaDevice
 import en.redgwell.audiowagon.filestorage.sd.SDCardStorageLocation
+import en.redgwell.audiowagon.filestorage.subsonic.SubsonicCredentialManager
 import en.redgwell.audiowagon.filestorage.subsonic.SubsonicMediaDevice
 import en.redgwell.audiowagon.filestorage.subsonic.SubsonicStorageLocation
+import en.redgwell.audiowagon.filestorage.subsonic.TailscaleManager
+import en.redgwell.audiowagon.filestorage.subsonic.api.SubsonicApiClient
 import en.redgwell.audiowagon.filestorage.usb.USBAudioDataSource
 import en.redgwell.audiowagon.filestorage.usb.USBDeviceConnections
 import en.redgwell.audiowagon.filestorage.usb.USBDeviceStorageLocation
@@ -51,6 +54,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.channels.produce
@@ -95,6 +99,7 @@ open class AudioFileStorage(
     val storageObservers = mutableListOf<(StorageChange) -> Unit>()
     val mediaDevicesForTest = mutableListOf<MediaDevice>()
     private val recentDirToAlbumArtMap = DirectoryToAlbumArtMapCache()
+    private var subsonicInitStarted = false
 
     private class DirectoryToAlbumArtMapCache : LinkedHashMap<String, FileLike?>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FileLike?>?): Boolean {
@@ -285,6 +290,38 @@ open class AudioFileStorage(
                 }
             }
         }
+        // Check if Subsonic streaming is configured and activate it
+        initSubsonicIfConfigured()
+    }
+
+    /**
+     * If Subsonic is fully configured (server URL, credentials, Tailscale auth key),
+     * start the Tailscale connection and register the Subsonic media device.
+     * Runs async since Tailscale startup takes a few seconds.
+     */
+    private fun initSubsonicIfConfigured() {
+        if (subsonicInitStarted) return
+        val credManager = SubsonicCredentialManager(context)
+        if (!credManager.isConfigured() || !credManager.isTailscaleConfigured()) {
+            logger.debug(TAG, "Subsonic not fully configured, skipping")
+            return
+        }
+        subsonicInitStarted = true
+        logger.info(TAG, "Subsonic is configured, starting Tailscale and registering device")
+        scope.launch(dispatcher) {
+            try {
+                val tailscale = TailscaleManager(context)
+                if (!tailscale.isRunning()) {
+                    tailscale.start(credManager.getTailscaleAuthKey(), credManager.getTailscaleHostname())
+                }
+                val apiClient = SubsonicApiClient(credManager, tailscale)
+                val device = SubsonicMediaDevice(apiClient, tailscale)
+                addDevice(device)
+                logger.info(TAG, "Subsonic media device registered successfully")
+            } catch (exc: Exception) {
+                logger.exception(TAG, "Failed to initialize Subsonic: ${exc.message}", exc)
+            }
+        }
     }
 
     /**
@@ -405,7 +442,10 @@ open class AudioFileStorage(
                     when (it) {
                         is USBAudioDataSource -> it.isClosed = true
                         is SDCardAudioDataSource -> it.isClosed = true
-                        else -> throw NotImplementedError()
+                        else -> {
+                            // SubsonicAudioDataSource and others — just close them
+                            try { it.close() } catch (_: Exception) {}
+                        }
                     }
                 }
                 dataSources = mutableListOf()

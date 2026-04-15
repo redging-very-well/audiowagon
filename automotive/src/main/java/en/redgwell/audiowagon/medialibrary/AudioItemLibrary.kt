@@ -30,6 +30,7 @@ import en.redgwell.audiowagon.filestorage.*
 import en.redgwell.audiowagon.filestorage.data.AudioFile
 import en.redgwell.audiowagon.filestorage.data.Directory
 import en.redgwell.audiowagon.filestorage.data.GeneralFile
+import en.redgwell.audiowagon.filestorage.subsonic.SubsonicFileLike
 import en.redgwell.audiowagon.log.Logger
 import en.redgwell.audiowagon.medialibrary.contenthierarchy.*
 import en.redgwell.audiowagon.repository.AudioItemDatabase
@@ -164,7 +165,12 @@ class AudioItemLibrary(
                 channel.consumeEach { fileOrDirectory ->
                     logger.verbose(TAG, "buildLibrary() received: $fileOrDirectory")
                     if (!isBuildLibraryCancelled) {
-                        if (fileOrDirectory is AudioFile) {
+                        if (fileOrDirectory is SubsonicFileLike) {
+                            // Subsonic files have pre-populated metadata from the API.
+                            // Create an AudioFile wrapper and AudioItem directly — no need
+                            // to download the audio just to read metadata.
+                            populateFromSubsonicFile(fileOrDirectory, repo)
+                        } else if (fileOrDirectory is AudioFile) {
                             if (isReadAudioFileMetadata) {
                                 updateLibraryTracksFromAudioFile(fileOrDirectory, repo)
                             }
@@ -223,6 +229,44 @@ class AudioItemLibrary(
                             "%.1f".format(Locale.ENGLISH, filesDirsPerSecond) + " files/dirs per second"
                 )
             }
+        }
+    }
+
+    /**
+     * Populate the database from a [SubsonicFileLike] using its pre-populated API metadata.
+     * This avoids downloading the audio file just to extract metadata via MediaMetadataRetriever.
+     */
+    private suspend fun populateFromSubsonicFile(file: SubsonicFileLike, repo: AudioItemRepository) {
+        val audioFile = AudioFile(file.uri)
+        audioFile.lastModifiedDate = file.lastModifiedDate
+
+        // Check if already in database
+        val trackIDInDatabase: Long? = repo.getDatabaseIDForTrack(audioFile)
+        if (trackIDInDatabase != null) {
+            repo.trackIDsToKeep.add(trackIDInDatabase)
+            val pathID = repo.getDatabaseIDForPath(audioFile)
+            if (pathID != null) repo.pathIDsToKeep.add(pathID)
+            return
+        }
+
+        val metadata = AudioItem(
+            uri = file.uri,
+            title = file.songTitle.ifEmpty { file.name },
+            artist = file.artistName,
+            album = file.albumName,
+            trackNum = file.trackNumber.toShort(),
+            discNum = file.discNumber.toShort(),
+            year = file.releaseYear,
+            durationMS = file.durationMs.toInt(),
+            browsPlayableFlags = MediaBrowser.MediaItem.FLAG_PLAYABLE
+        )
+
+        try {
+            repo.populateDatabaseFrom(audioFile, metadata, null)
+            repo.populateDatabaseFromFileOrDir(audioFile)
+            repo.hasUpdatedDatabase = true
+        } catch (exc: Exception) {
+            logger.exception(TAG, "Error populating database from Subsonic file: ${file.songTitle}", exc)
         }
     }
 

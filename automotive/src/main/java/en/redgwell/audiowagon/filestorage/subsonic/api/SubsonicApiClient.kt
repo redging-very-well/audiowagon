@@ -171,17 +171,16 @@ class SubsonicApiClient(
     // --- Internal ---
 
     @Suppress("UNCHECKED_CAST")
-    private fun parseResponse(body: String): SubsonicResponseBody<Any> {
+    private fun parseResponse(body: String): SubsonicResponseBody {
         checkForError(body)
-        // Parse with generic Any type — specific fields are nullable
-        val wrapper: SubsonicResponse<Any> = json.decodeFromString(body)
+        val wrapper: SubsonicResponse = json.decodeFromString(body)
         return wrapper.subsonicResponse
     }
 
     private fun checkForError(body: String) {
         if (body.contains("\"error\"")) {
             try {
-                val wrapper: SubsonicResponse<Any> = json.decodeFromString(body)
+                val wrapper: SubsonicResponse = json.decodeFromString(body)
                 val error = wrapper.subsonicResponse.error
                 if (error != null) {
                     throw SubsonicApiException(error.code, error.message)

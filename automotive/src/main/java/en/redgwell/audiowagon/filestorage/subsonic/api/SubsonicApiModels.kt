@@ -17,13 +17,13 @@ import kotlinx.serialization.Serializable
  */
 
 @Serializable
-data class SubsonicResponse<T>(
+data class SubsonicResponse(
     @SerialName("subsonic-response")
-    val subsonicResponse: SubsonicResponseBody<T>
+    val subsonicResponse: SubsonicResponseBody
 )
 
 @Serializable
-data class SubsonicResponseBody<T>(
+data class SubsonicResponseBody(
     val status: String = "",
     val version: String = "",
     val type: String = "",
