@@ -88,6 +88,9 @@ interface AlbumDAO {
     @Query("DELETE FROM album WHERE albumId = :albumId")
     fun deleteByID(albumId: Long)
 
+    @Query("UPDATE album SET albumArtSourceURIString = :sourceUri, hasFolderImage = :hasFolderImage WHERE albumId = :albumId AND albumArtSourceURIString = ''")
+    fun updateAlbumArtSource(albumId: Long, sourceUri: String, hasFolderImage: Boolean)
+
     @Query("DELETE FROM albumGroup")
     fun deleteAllAlbumGroups()
 

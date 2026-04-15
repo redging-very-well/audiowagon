@@ -240,12 +240,23 @@ class AudioItemLibrary(
         val audioFile = AudioFile(file.uri)
         audioFile.lastModifiedDate = file.lastModifiedDate
 
+        // Create album art source if cover art is available
+        val albumArtSource = if (!file.coverArtId.isNullOrBlank()) {
+            GeneralFile(SubsonicFileLike.createSubsonicUri("art", file.coverArtId!!))
+        } else {
+            null
+        }
+
         // Check if already in database
         val trackIDInDatabase: Long? = repo.getDatabaseIDForTrack(audioFile)
         if (trackIDInDatabase != null) {
             repo.trackIDsToKeep.add(trackIDInDatabase)
             val pathID = repo.getDatabaseIDForPath(audioFile)
             if (pathID != null) repo.pathIDsToKeep.add(pathID)
+            // Still update album art if it was missing
+            if (albumArtSource != null) {
+                repo.updateAlbumArtIfNeeded(audioFile, albumArtSource)
+            }
             return
         }
 
@@ -260,13 +271,6 @@ class AudioItemLibrary(
             durationMS = file.durationMs.toInt(),
             browsPlayableFlags = MediaBrowser.MediaItem.FLAG_PLAYABLE
         )
-
-        // Create album art source if cover art is available
-        val albumArtSource = if (!file.coverArtId.isNullOrBlank()) {
-            GeneralFile(SubsonicFileLike.createSubsonicUri("art", file.coverArtId!!))
-        } else {
-            null
-        }
 
         try {
             repo.populateDatabaseFrom(audioFile, metadata, albumArtSource)

@@ -83,6 +83,26 @@ class AudioItemRepository(
         }
     }
 
+    /**
+     * Update album art source for an existing track's album if it's currently missing.
+     */
+    suspend fun updateAlbumArtIfNeeded(audioFile: AudioFile, albumArtSource: FileLike) {
+        databaseMutex.withLock {
+            val db = getDatabaseNoLock() ?: return
+            val track = db.trackDAO().queryByURI(audioFile.uri.toString()) ?: return
+            if (track.parentAlbumId <= 0) return
+            val album = db.albumDAO().queryByID(track.parentAlbumId)
+            if (album != null && album.albumArtSourceURIString.isBlank()) {
+                logger.debug(TAG, "Updating album art for: ${album.name} -> ${albumArtSource.uri}")
+                db.albumDAO().updateAlbumArtSource(
+                    albumId = track.parentAlbumId,
+                    sourceUri = albumArtSource.uri.toString(),
+                    hasFolderImage = true
+                )
+            }
+        }
+    }
+
     suspend fun updateGroups() {
         databaseMutex.withLock {
             if (!hasUpdatedDatabase) {
