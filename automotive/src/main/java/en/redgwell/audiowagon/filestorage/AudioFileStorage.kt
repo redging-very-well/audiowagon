@@ -101,6 +101,12 @@ open class AudioFileStorage(
     val mediaDevicesForTest = mutableListOf<MediaDevice>()
     private val recentDirToAlbumArtMap = DirectoryToAlbumArtMapCache()
     private var subsonicInitStarted = false
+    @Volatile
+    var isSubsonicEnabled = false
+        private set
+    @Volatile
+    var isSubsonicInitializing = false
+        private set
 
     private class DirectoryToAlbumArtMapCache : LinkedHashMap<String, FileLike?>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FileLike?>?): Boolean {
@@ -296,18 +302,24 @@ open class AudioFileStorage(
     }
 
     /**
-     * If Subsonic is fully configured (server URL, credentials, Tailscale auth key),
+     * If Subsonic is enabled and fully configured (server URL, credentials, Tailscale auth key),
      * start the Tailscale connection and register the Subsonic media device.
      * Runs async since Tailscale startup takes a few seconds.
      */
     private fun initSubsonicIfConfigured() {
         if (subsonicInitStarted) return
         val credManager = SubsonicCredentialManager(context)
+        isSubsonicEnabled = credManager.isEnabled()
+        if (!isSubsonicEnabled) {
+            logger.debug(TAG, "Subsonic is not enabled, skipping")
+            return
+        }
         if (!credManager.isConfigured() || !credManager.isTailscaleConfigured()) {
             logger.debug(TAG, "Subsonic not fully configured, skipping")
             return
         }
         subsonicInitStarted = true
+        isSubsonicInitializing = true
         logger.info(TAG, "Subsonic is configured, starting Tailscale and registering device")
         scope.launch(dispatcher) {
             try {
@@ -322,8 +334,22 @@ open class AudioFileStorage(
                 logger.info(TAG, "Subsonic media device registered successfully")
             } catch (exc: Exception) {
                 logger.exception(TAG, "Failed to initialize Subsonic: ${exc.message}", exc)
+                subsonicInitStarted = false
+            } finally {
+                isSubsonicInitializing = false
             }
         }
+    }
+
+    /**
+     * Called when the Subsonic enabled preference changes.
+     * Resets initialization state so the next updateAttachedDevices() will re-evaluate.
+     */
+    fun reinitSubsonic() {
+        logger.info(TAG, "Reinitializing Subsonic connection")
+        subsonicInitStarted = false
+        isSubsonicInitializing = false
+        initSubsonicIfConfigured()
     }
 
     /**

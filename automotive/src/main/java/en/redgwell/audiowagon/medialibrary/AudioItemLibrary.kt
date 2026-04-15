@@ -567,12 +567,16 @@ class AudioItemLibrary(
                     } else {
                         setTitle(context.getString(R.string.browse_tree_unknown_artist))
                     }
-                    setIconUri(
-                        Uri.parse(
-                            RESOURCE_ROOT_URI
-                                    + context.resources.getResourceEntryName(R.drawable.person)
+                    if (audioItem.albumArtURI != Uri.EMPTY && isShowAlbumArtEnabled) {
+                        setIconUri(audioItem.albumArtURI)
+                    } else {
+                        setIconUri(
+                            Uri.parse(
+                                RESOURCE_ROOT_URI
+                                        + context.resources.getResourceEntryName(R.drawable.person)
+                            )
                         )
-                    )
+                    }
                 }
                 ContentHierarchyType.ALBUM,
                 ContentHierarchyType.UNKNOWN_ALBUM,

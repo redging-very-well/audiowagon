@@ -243,4 +243,9 @@ improve the app (requires internet connection).</string>
     <string name="setting_tailscale_auth_key_pasted">Auth key pasted from clipboard</string>
     <string name="setting_tailscale_auth_key_clipboard_empty">Clipboard is empty or has no text</string>
     <string name="setting_testing_connection">Testing…</string>
+
+    <!-- Subsonic browse tree messages -->
+    <string name="browse_tree_subsonic_connecting">Connecting to Subsonic server…</string>
+    <string name="browse_tree_subsonic_indexing">Indexing music library…</string>
+    <string name="browse_tree_subsonic_not_connected">Could not connect — check settings</string>
 </resources>

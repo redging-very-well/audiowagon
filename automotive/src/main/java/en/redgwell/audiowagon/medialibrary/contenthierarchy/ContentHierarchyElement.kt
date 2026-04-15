@@ -300,7 +300,21 @@ abstract class ContentHierarchyElement(
         var subtitle: String
         subtitle = context.getString(R.string.browse_tree_no_usb_drive)
         var iconID: Int = R.drawable.usb_off
-        if (!audioFileStorage.isUpdatingDevices() && !audioFileStorage.isUpdateDevicesCoroutineStarted()) {
+        if (audioFileStorage.isSubsonicEnabled) {
+            if (audioFileStorage.isSubsonicInitializing) {
+                title = context.getString(R.string.browse_tree_please_wait)
+                subtitle = context.getString(R.string.browse_tree_subsonic_connecting)
+                iconID = R.drawable.hourglass
+            } else if (audioFileStorage.areAnyStoragesAvail()) {
+                title = context.getString(R.string.browse_tree_no_entries_title)
+                subtitle = context.getString(R.string.browse_tree_subsonic_indexing)
+                iconID = R.drawable.hourglass
+            } else {
+                title = context.getString(R.string.browse_tree_no_entries_title)
+                subtitle = context.getString(R.string.browse_tree_subsonic_not_connected)
+                iconID = R.drawable.report
+            }
+        } else if (!audioFileStorage.isUpdatingDevices() && !audioFileStorage.isUpdateDevicesCoroutineStarted()) {
             val numAttachedPermittedDevices = audioFileStorage.getNumAttachedPermittedDevices()
             if (numAttachedPermittedDevices > 0) {
                 if (sharedPrefs.isLegalDisclaimerAgreed(context)) {

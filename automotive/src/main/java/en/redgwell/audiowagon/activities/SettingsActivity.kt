@@ -120,6 +120,11 @@ class SettingsActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPrefere
         mediaController.sendCommand(CMD_NOTIFY_INCREASED_PLAYBACK_SPEED_SETTING_CHANGED, null, null)
     }
 
+    fun reinitSubsonic() {
+        assertMediaControllerInitialized()
+        mediaController.sendCommand(CMD_REINIT_SUBSONIC, null, null)
+    }
+
     fun setAlbumStyleSetting(albumStyleStr: String) {
         assertMediaControllerInitialized()
         val bundle = Bundle()

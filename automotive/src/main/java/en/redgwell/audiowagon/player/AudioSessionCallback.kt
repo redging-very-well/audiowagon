@@ -28,6 +28,7 @@ import en.redgwell.audiowagon.CMD_ENABLE_REPLAYGAIN
 import en.redgwell.audiowagon.CMD_ENABLE_SHOW_ALBUM_ART
 import en.redgwell.audiowagon.CMD_NOTIFY_INCREASED_PLAYBACK_SPEED_SETTING_CHANGED
 import en.redgwell.audiowagon.CMD_READ_METADATA_NOW
+import en.redgwell.audiowagon.CMD_REINIT_SUBSONIC
 import en.redgwell.audiowagon.CMD_REQUEST_USB_PERMISSION
 import en.redgwell.audiowagon.CMD_SET_ALBUM_STYLE_SETTING
 import en.redgwell.audiowagon.CMD_SET_AUDIOFOCUS_SETTING
@@ -207,6 +208,9 @@ class AudioSessionCallback(
             }
             CMD_REQUEST_USB_PERMISSION -> {
                 notifyObservers(AudioSessionChange(AudioSessionChangeType.ON_REQUEST_USB_PERMISSION))
+            }
+            CMD_REINIT_SUBSONIC -> {
+                notifyObservers(AudioSessionChange(AudioSessionChangeType.ON_REINIT_SUBSONIC))
             }
             else -> {
                 logger.warning(TAG, "Unhandled command: $command")

@@ -664,6 +664,11 @@ class AudioSession(
                 AudioSessionChangeType.ON_REQUEST_USB_PERMISSION -> {
                     notifyObservers(CustomActionEvent(CustomAction.MAYBE_SHOW_USB_PERMISSION_POPUP))
                 }
+                AudioSessionChangeType.ON_REINIT_SUBSONIC -> {
+                    launchInScopeSafely(audioSessionChange.type.name) {
+                        audioFileStorage.reinitSubsonic()
+                    }
+                }
             }
         }
     }

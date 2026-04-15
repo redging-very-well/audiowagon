@@ -559,6 +559,13 @@ class RepositoryQuery(
             audioItemArtist.sortName = artist.name
         }
         audioItemArtist.browsPlayableFlags = audioItemArtist.browsPlayableFlags.or(MediaBrowser.MediaItem.FLAG_BROWSABLE)
+        // Use the first album's art as the artist image
+        val firstAlbumWithArt: Album? = withContext(dispatcher) {
+            repo.getDatabase()?.albumDAO()?.queryFirstAlbumWithArtByArtist(artist.artistId)
+        }
+        if (firstAlbumWithArt != null && firstAlbumWithArt.albumArtURIString.isNotBlank()) {
+            audioItemArtist.albumArtURI = Uri.parse(firstAlbumWithArt.albumArtURIString)
+        }
         return audioItemArtist
     }
 

@@ -33,6 +33,7 @@ const val CMD_SET_METADATAREAD_SETTING = "en.redgwell.audiowagon.CMD_SET_METADAT
 const val CMD_SET_VIEW_TABS = "en.redgwell.audiowagon.CMD_SET_VIEW_TABS"
 const val CMD_NOTIFY_INCREASED_PLAYBACK_SPEED_SETTING_CHANGED =
     "en.redgwell.audiowagon.CMD_SET_INCREASED_PLAYBACK_SPEED_SETTING"
+const val CMD_REINIT_SUBSONIC = "en.redgwell.audiowagon.CMD_REINIT_SUBSONIC"
 const val ALBUM_STYLE_KEY = "album_style"
 const val AUDIOFOCUS_SETTING_KEY = "audiofocus_setting"
 const val EQUALIZER_PRESET_KEY = "preset"

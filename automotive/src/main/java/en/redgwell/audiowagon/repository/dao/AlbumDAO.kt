@@ -85,6 +85,9 @@ interface AlbumDAO {
     )
     fun searchWithArtist(album: String, artist: String): List<Album>
 
+    @Query("SELECT * FROM album WHERE parentArtistId = :artistId AND albumArtURIString != '' LIMIT 1")
+    fun queryFirstAlbumWithArtByArtist(artistId: Long): Album?
+
     @Query("DELETE FROM album WHERE albumId = :albumId")
     fun deleteByID(albumId: Long)
 

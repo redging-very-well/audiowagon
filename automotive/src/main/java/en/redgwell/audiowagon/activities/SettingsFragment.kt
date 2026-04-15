@@ -109,6 +109,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
             "tailscaleAuthKey", "tailscaleAuthKeyUrl", "tailscaleHostname" -> {
                 updateSubsonicSettingsSummaries()
             }
+            "subsonicEnabled" -> {
+                updateSubsonicSettingsSummaries()
+                try {
+                    getParentSettingsActivity().reinitSubsonic()
+                } catch (exc: Exception) {
+                    logger.exception(TAG, "Failed to reinit Subsonic: ${exc.message}", exc)
+                }
+            }
         }
     }
     private val manageStorageListener = Preference.OnPreferenceChangeListener { _, newValue ->
