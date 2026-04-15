@@ -38,7 +38,7 @@ Please see Github for a [list of changes for each version of the app](https://gi
 
 ## How to use
 
-- Install the app via the [Google Play Store](https://play.google.com/store/apps/details?id=de.moleman1024.audiowagon)
+- Install the app via the [Google Play Store](https://play.google.com/store/apps/details?id=en.redgwell.audiowagon)
 
 - Format a USB flash drive using **FAT32** filesystem (in Windows you can use [Rufus](https://rufus.ie/en/) for example).
 
@@ -156,4 +156,3 @@ AudioWagon is licensed under [GNU General Public License v3.0](https://www.gnu.o
 [^1]: Any product names, brands, and other trademarks referred to are the property of their respective trademark
       holders. *AudioWagon* is not affiliated with, endorsed by, or sponsored by any trademark holders mentioned on this
       website.
-

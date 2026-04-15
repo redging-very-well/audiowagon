@@ -11,7 +11,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <Preference
                 app:key="gotoEqBalancePreferencesScreen"
                 app:title="@string/setting_equalizer_and_balance_title"
-                app:fragment="de.moleman1024.audiowagon.activities.EqualizerAndBalanceSettingsFragment"
+                app:fragment="en.redgwell.audiowagon.activities.EqualizerAndBalanceSettingsFragment"
                 app:persistent="false" />
         <SwitchPreferenceCompat
                 app:key="enableReplayGain"

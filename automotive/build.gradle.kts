@@ -13,17 +13,17 @@ plugins {
 }
 
 android {
-    namespace = "de.moleman1024.audiowagon"
+    namespace = "en.redgwell.audiowagon"
     signingConfigs {
         create("release") {
             storeFile = file("../audiowagon-release.jks")
-            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+            storePassword = System.getenv("KEY_PASSWORD") ?: ""
             keyAlias = "audiowagon"
             keyPassword = System.getenv("KEY_PASSWORD") ?: ""
         }
     }
     defaultConfig {
-        applicationId = "de.moleman1024.audiowagon.tailscale.subsonic"
+        applicationId = "en.redgwell.audiowagon"
         minSdk = 29
         compileSdk = 36
         //noinspection OldTargetApi

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AudioWagon - MusicKit Player</title>
+    <style>
+        body { margin: 0; padding: 0; background: transparent; }
+    </style>
+</head>
+<body>
+<script>
+    // Logging bridge to Android
+    function log(level, msg) {
+        try { AndroidBridge.log(level, msg); } catch(e) { console.log(msg); }
+    }
+
+    var music = null;
+
+    // Configure MusicKit with tokens
+    function configureMusicKit(developerToken, userToken) {
+        log('debug', 'Configuring MusicKit with developer token');
+
+        var script = document.createElement('script');
+        script.src = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
+        script.setAttribute('data-web-components', '');
+        script.onload = function() {
+            log('debug', 'MusicKit JS loaded, configuring...');
+            try {
+                MusicKit.configure({
+                    developerToken: developerToken,
+                    app: {
+                        name: 'AudioWagon',
+                        build: '1.0.0'
+                    }
+                }).then(function(instance) {
+                    music = instance;
+                    log('debug', 'MusicKit configured successfully');
+
+                    // Set up event listeners
+                    music.addEventListener('playbackStateDidChange', function(event) {
+                        var stateMap = {
+                            0: 'stopped',    // none
+                            1: 'loading',    // loading
+                            2: 'playing',    // playing
+                            3: 'paused',     // paused
+                            4: 'stopped',    // stopped
+                            5: 'ended',      // ended
+                            6: 'seeking',    // seeking
+                            8: 'waiting',    // waiting
+                            9: 'stopped',    // stalled
+                            10: 'stopped'    // completed
+                        };
+                        var state = stateMap[music.playbackState] || 'stopped';
+                        try { AndroidBridge.onPlaybackStateChanged(state); } catch(e) {}
+                    });
+
+                    music.addEventListener('playbackTimeDidChange', function(event) {
+                        try {
+                            AndroidBridge.onTimeUpdate(
+                                music.currentPlaybackTime || 0,
+                                music.currentPlaybackDuration || 0
+                            );
+                        } catch(e) {}
+                    });
+
+                    music.addEventListener('mediaItemStateDidChange', function(event) {
+                        log('debug', 'Media item state changed');
+                    });
+
+                    // If we have a user token, set it
+                    if (userToken && userToken.length > 0) {
+                        music.musicUserToken = userToken;
+                        log('debug', 'User token set');
+                    }
+
+                    try { AndroidBridge.onMusicKitReady(); } catch(e) {}
+                }).catch(function(error) {
+                    log('error', 'MusicKit configure error: ' + error.message);
+                    try { AndroidBridge.onError('CONFIGURE_ERROR', error.message); } catch(e) {}
+                });
+            } catch(e) {
+                log('error', 'MusicKit configuration exception: ' + e.message);
+                try { AndroidBridge.onError('CONFIGURE_EXCEPTION', e.message); } catch(e2) {}
+            }
+        };
+        script.onerror = function() {
+            log('error', 'Failed to load MusicKit JS from CDN');
+            try { AndroidBridge.onError('LOAD_ERROR', 'Failed to load MusicKit JS'); } catch(e) {}
+        };
+        document.head.appendChild(script);
+    }
+
+    // Play a track by catalog ID
+    function playTrack(catalogId) {
+        if (!music) {
+            log('error', 'MusicKit not initialized');
+            try { AndroidBridge.onError('NOT_READY', 'MusicKit not initialized'); } catch(e) {}
+            return;
+        }
+        log('debug', 'Playing track: ' + catalogId);
+        music.setQueue({ song: catalogId }).then(function() {
+            return music.play();
+        }).then(function() {
+            log('debug', 'Playback started for: ' + catalogId);
+        }).catch(function(error) {
+            log('error', 'Play error: ' + error.message);
+            try { AndroidBridge.onError('PLAY_ERROR', error.message); } catch(e) {}
+        });
+    }
+
+    function pausePlayback() {
+        if (music) music.pause();
+    }
+
+    function resumePlayback() {
+        if (music) music.play();
+    }
+
+    function stopPlayback() {
+        if (music) music.stop();
+    }
+
+    function seekTo(timeSec) {
+        if (music) music.seekToTime(timeSec);
+    }
+
+    function setVolume(vol) {
+        if (music) music.volume = vol;
+    }
+
+    // Trigger Apple Music authorization
+    function authorizeUser() {
+        if (!music) {
+            log('error', 'MusicKit not initialized for authorization');
+            return;
+        }
+        log('debug', 'Starting user authorization...');
+        music.authorize().then(function(token) {
+            log('debug', 'User authorized successfully');
+            try { AndroidBridge.onAuthorizationComplete(token); } catch(e) {}
+        }).catch(function(error) {
+            log('error', 'Authorization error: ' + error.message);
+            try { AndroidBridge.onError('AUTH_ERROR', error.message); } catch(e) {}
+        });
+    }
+</script>
+</body>
+</html>

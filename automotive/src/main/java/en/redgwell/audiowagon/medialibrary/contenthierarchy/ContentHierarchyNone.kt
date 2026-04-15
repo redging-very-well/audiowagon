@@ -1,0 +1,33 @@
+/*
+SPDX-FileCopyrightText: 2021 MoleMan1024 <moleman1024dev@gmail.com>
+SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+package en.redgwell.audiowagon.medialibrary.contenthierarchy
+
+import android.content.Context
+import android.support.v4.media.MediaBrowserCompat.MediaItem
+import en.redgwell.audiowagon.enums.ContentHierarchyType
+import en.redgwell.audiowagon.medialibrary.AudioItem
+import en.redgwell.audiowagon.medialibrary.AudioItemLibrary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+
+/**
+ * An empty element in the browse tree (used for example when user tries tapping on "no entries" pseudo-item)
+ */
+@ExperimentalCoroutinesApi
+class ContentHierarchyNone(
+    context: Context,
+    audioItemLibrary: AudioItemLibrary
+) : ContentHierarchyElement(ContentHierarchyID(ContentHierarchyType.NONE), context, audioItemLibrary) {
+
+    override suspend fun getMediaItems(): List<MediaItem> {
+        return listOf()
+    }
+
+    override suspend fun getAudioItems(): List<AudioItem> {
+        // not playable
+        return listOf()
+    }
+
+}

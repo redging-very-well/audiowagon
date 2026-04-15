@@ -22,7 +22,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:useSimpleSummaryProvider="true"
                 app:entries="@array/equalizer_presets"
                 app:entryValues="@array/equalizer_preset_values" />
-        <de.moleman1024.audiowagon.activities.EqualizerSeekbarPreference
+        <en.redgwell.audiowagon.activities.EqualizerSeekbarPreference
                 app:title="14k Hz"
                 android:selectable="false"
                 app:persistent="true"
@@ -33,7 +33,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:showSeekBarValue="true"
                 app:updatesContinuously="true"
                 app:key="eqBand14000" />
-        <de.moleman1024.audiowagon.activities.EqualizerSeekbarPreference
+        <en.redgwell.audiowagon.activities.EqualizerSeekbarPreference
                 app:title="3600 Hz"
                 android:selectable="false"
                 app:persistent="true"
@@ -44,7 +44,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:showSeekBarValue="true"
                 app:updatesContinuously="true"
                 app:key="eqBand3600" />
-        <de.moleman1024.audiowagon.activities.EqualizerSeekbarPreference
+        <en.redgwell.audiowagon.activities.EqualizerSeekbarPreference
                 app:title="910 Hz"
                 android:selectable="false"
                 app:persistent="true"
@@ -55,7 +55,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:showSeekBarValue="true"
                 app:updatesContinuously="true"
                 app:key="eqBand910" />
-        <de.moleman1024.audiowagon.activities.EqualizerSeekbarPreference
+        <en.redgwell.audiowagon.activities.EqualizerSeekbarPreference
                 app:title="230 Hz"
                 android:selectable="false"
                 app:persistent="true"
@@ -66,7 +66,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
                 app:showSeekBarValue="true"
                 app:updatesContinuously="true"
                 app:key="eqBand230" />
-        <de.moleman1024.audiowagon.activities.EqualizerSeekbarPreference
+        <en.redgwell.audiowagon.activities.EqualizerSeekbarPreference
                 app:title="60 Hz"
                 android:selectable="false"
                 app:persistent="true"
@@ -81,7 +81,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <PreferenceCategory
         app:title="@string/setting_balance_title"
         app:icon="@drawable/spatial_tracking">
-        <de.moleman1024.audiowagon.activities.BalanceSeekbarPreference
+        <en.redgwell.audiowagon.activities.BalanceSeekbarPreference
             app:title="@string/setting_balance_title"
             android:selectable="false"
             app:persistent="true"

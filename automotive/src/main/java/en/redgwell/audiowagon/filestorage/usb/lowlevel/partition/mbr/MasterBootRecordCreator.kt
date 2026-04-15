@@ -1,0 +1,20 @@
+package en.redgwell.audiowagon.filestorage.usb.lowlevel.partition.mbr
+
+import en.redgwell.audiowagon.filestorage.usb.lowlevel.Util
+import en.redgwell.audiowagon.filestorage.usb.lowlevel.driver.BlockDeviceDriver
+import en.redgwell.audiowagon.filestorage.usb.lowlevel.partition.PartitionTable
+import en.redgwell.audiowagon.filestorage.usb.lowlevel.partition.PartitionTableFactory
+import java.io.IOException
+
+/**
+ * Created by magnusja on 30/07/17.
+ */
+
+class MasterBootRecordCreator : PartitionTableFactory.PartitionTableCreator {
+    @Throws(IOException::class)
+    override fun read(blockDevice: BlockDeviceDriver): PartitionTable? {
+        val buffer = Util.allocateByteBuffer(512.coerceAtLeast(blockDevice.blockSize))
+        blockDevice.read(0, buffer)
+        return MasterBootRecord.read(buffer)
+    }
+}
