@@ -91,15 +91,15 @@ class AudioItemRepository(
             val db = getDatabaseNoLock() ?: return
             val track = db.trackDAO().queryByURI(audioFile.uri.toString()) ?: return
             if (track.parentAlbumId <= 0) return
-            val album = db.albumDAO().queryByID(track.parentAlbumId)
-            if (album != null && album.albumArtSourceURIString.isBlank()) {
-                logger.debug(TAG, "Updating album art for: ${album.name} -> ${albumArtSource.uri}")
-                db.albumDAO().updateAlbumArtSource(
-                    albumId = track.parentAlbumId,
-                    sourceUri = albumArtSource.uri.toString(),
-                    hasFolderImage = true
-                )
-            }
+            val album = db.albumDAO().queryByID(track.parentAlbumId) ?: return
+            val newSourceUri = albumArtSource.uri.toString()
+            if (album.albumArtSourceURIString == newSourceUri) return
+            logger.debug(TAG, "Updating album art for: ${album.name} -> $newSourceUri")
+            db.albumDAO().updateAlbumArtSource(
+                albumId = track.parentAlbumId,
+                sourceUri = newSourceUri,
+                hasFolderImage = true
+            )
         }
     }
 
