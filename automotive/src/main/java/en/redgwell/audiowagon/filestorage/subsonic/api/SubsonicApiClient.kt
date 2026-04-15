@@ -62,9 +62,13 @@ class SubsonicApiClient(
     suspend fun ping(): Boolean {
         return try {
             val url = buildUrl("ping")
+            logger.debug(TAG, "Ping URL: $url")
             val response = tailscale.httpGet(url)
             val body = String(response)
-            body.contains("\"status\":\"ok\"")
+            logger.debug(TAG, "Ping response: $body")
+            // Navidrome returns: {"subsonic-response":{"status":"ok",...}}
+            // Check for status ok with flexible whitespace
+            body.contains("\"status\"") && body.contains("\"ok\"") && !body.contains("\"error\"")
         } catch (e: Exception) {
             logger.exception(TAG, "Ping failed", e)
             false
