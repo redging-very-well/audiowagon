@@ -133,14 +133,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <EditTextPreference
                 app:key="subsonicServerUrl"
                 app:title="@string/setting_subsonic_server_url"
-                app:summary="@string/setting_subsonic_server_url_desc"
                 app:persistent="true"
-                app:defaultValue="" />
+                app:defaultValue=""
+                app:useSimpleSummaryProvider="true" />
         <EditTextPreference
                 app:key="subsonicUsername"
                 app:title="@string/setting_subsonic_username"
                 app:persistent="true"
-                app:defaultValue="" />
+                app:defaultValue=""
+                app:useSimpleSummaryProvider="true" />
         <EditTextPreference
                 app:key="subsonicPassword"
                 app:title="@string/setting_subsonic_password"
@@ -149,15 +150,32 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <EditTextPreference
                 app:key="tailscaleAuthKey"
                 app:title="@string/setting_tailscale_auth_key"
-                app:summary="@string/setting_tailscale_auth_key_desc"
                 app:persistent="true"
                 app:defaultValue="" />
+        <Preference
+                app:key="tailscalePasteAuthKey"
+                app:persistent="false"
+                app:selectable="true"
+                app:title="@string/setting_tailscale_paste_auth_key"
+                app:summary="@string/setting_tailscale_paste_auth_key_desc" />
         <EditTextPreference
                 app:key="tailscaleHostname"
                 app:title="@string/setting_tailscale_hostname"
                 app:summary="@string/setting_tailscale_hostname_desc"
                 app:persistent="true"
-                app:defaultValue="audiowagon" />
+                app:defaultValue="audiowagon"
+                app:useSimpleSummaryProvider="true" />
+        <Preference
+                app:key="tailscaleConnectionStatus"
+                app:persistent="false"
+                app:selectable="false"
+                app:title="@string/setting_tailscale_status_title"
+                app:summary="@string/setting_subsonic_status_unknown" />
+        <Preference
+                app:key="tailscaleTestConnection"
+                app:persistent="false"
+                app:selectable="true"
+                app:title="@string/setting_tailscale_test_connection" />
         <Preference
                 app:key="subsonicConnectionStatus"
                 app:persistent="false"

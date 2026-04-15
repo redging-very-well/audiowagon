@@ -7,8 +7,11 @@ package en.redgwell.audiowagon.activities
 
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import android.text.format.Formatter.formatShortFileSize
+import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.*
@@ -16,6 +19,9 @@ import en.redgwell.audiowagon.*
 import en.redgwell.audiowagon.R
 import en.redgwell.audiowagon.log.Logger
 import en.redgwell.audiowagon.enums.MetadataReadSetting
+import en.redgwell.audiowagon.filestorage.subsonic.SubsonicCredentialManager
+import en.redgwell.audiowagon.filestorage.subsonic.TailscaleManager
+import en.redgwell.audiowagon.filestorage.subsonic.api.SubsonicApiClient
 import en.redgwell.audiowagon.medialibrary.AlbumArtLibrary.Companion.getStorageRootDir
 import en.redgwell.audiowagon.repository.AUDIOITEM_REPO_DB_PREFIX
 import kotlinx.coroutines.*
@@ -33,6 +39,11 @@ private const val PREF_MANAGE_STORAGE = "manageStorage"
 private const val PREF_LEGAL_DISCLAIMER = "legalDisclaimer"
 private const val PREF_READ_METADATA_NOW = "readMetaDataNow"
 private const val PREF_VERSION = "version"
+private const val PREF_TAILSCALE_PASTE_AUTH_KEY = "tailscalePasteAuthKey"
+private const val PREF_TAILSCALE_TEST_CONNECTION = "tailscaleTestConnection"
+private const val PREF_TAILSCALE_CONNECTION_STATUS = "tailscaleConnectionStatus"
+private const val PREF_SUBSONIC_TEST_CONNECTION = "subsonicTestConnection"
+private const val PREF_SUBSONIC_CONNECTION_STATUS = "subsonicConnectionStatus"
 
 @ExperimentalCoroutinesApi
 class SettingsFragment : PreferenceFragmentCompat() {
@@ -93,6 +104,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
         }
     }
+    private val subsonicPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            "subsonicServerUrl", "subsonicUsername", "subsonicPassword",
+            "tailscaleAuthKey", "tailscaleHostname" -> {
+                updateSubsonicSettingsSummaries()
+            }
+        }
+    }
     private val manageStorageListener = Preference.OnPreferenceChangeListener { _, newValue ->
         val entriesToDelete = newValue as HashSet<*>
         logger.debug(TAG, entriesToDelete.toString())
@@ -108,6 +127,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         logger.debug(TAG, "onCreate()")
         super.onCreate(savedInstanceState)
         preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(listener)
+        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(subsonicPrefListener)
         val multiListPref = findPreference<MultiSelectListPreference>(PREF_MANAGE_STORAGE)
         multiListPref?.onPreferenceChangeListener = manageStorageListener
     }
@@ -119,6 +139,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         updateFromSharedPrefs(preferenceManager.sharedPreferences)
         updateDatabaseStatus()
         updateDatabaseFilesAndCachedAlbumArt()
+        updateSubsonicSettingsSummaries()
     }
 
     private fun setSummaryProviderDisplayAlbumSetting() {
@@ -408,11 +429,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onDestroy() {
         logger.debug(TAG, "onDestroy()")
-        // We register the listeners in onCreate and onDestroy() instead of in onResume() and onPause() because the
-        // latter two will be triggered by the transparent USBDummyActivity. The user would still see the preferences
-        // screen but it would not update in realtime because it is considered paused when USBDummyActivity is in
-        // foreground.
         preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(listener)
+        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(subsonicPrefListener)
         super.onDestroy()
     }
 
@@ -466,6 +484,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 PREF_VERSION -> {
                     settingsActivity.showLog()
                 }
+                PREF_TAILSCALE_PASTE_AUTH_KEY -> {
+                    pasteAuthKeyFromClipboard()
+                }
+                PREF_TAILSCALE_TEST_CONNECTION -> {
+                    testTailscaleConnection()
+                }
+                PREF_SUBSONIC_TEST_CONNECTION -> {
+                    testSubsonicConnection()
+                }
             }
         } catch (exc: RuntimeException) {
             logger.exception(TAG, exc.message.toString(), exc)
@@ -488,6 +515,126 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun getParentSettingsActivity(): SettingsActivity {
         return activity as SettingsActivity
+    }
+
+    // --- Subsonic / Tailscale settings ---
+
+    private fun updateSubsonicSettingsSummaries() {
+        val ctx = context ?: return
+        val credManager = SubsonicCredentialManager(ctx)
+
+        // Password: show "Password set" or "Not set" (never show actual password)
+        val passwordPref = findPreference<EditTextPreference>("subsonicPassword")
+        passwordPref?.summary = if (credManager.getPassword().isNotBlank()) {
+            getString(R.string.setting_subsonic_password_set)
+        } else {
+            getString(R.string.setting_subsonic_password_not_set)
+        }
+
+        // Tailscale auth key: show first 8 chars or "Not set"
+        val authKeyPref = findPreference<EditTextPreference>("tailscaleAuthKey")
+        val authKey = credManager.getTailscaleAuthKey()
+        authKeyPref?.summary = if (authKey.isNotBlank()) {
+            getString(R.string.setting_tailscale_auth_key_set, authKey.take(8))
+        } else {
+            getString(R.string.setting_tailscale_auth_key_not_set)
+        }
+    }
+
+    private fun pasteAuthKeyFromClipboard() {
+        val ctx = context ?: return
+        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = clipboard.primaryClip
+        if (clip != null && clip.itemCount > 0) {
+            val pastedText = clip.getItemAt(0).text?.toString()?.trim() ?: ""
+            if (pastedText.isNotBlank()) {
+                val credManager = SubsonicCredentialManager(ctx)
+                credManager.setTailscaleAuthKey(pastedText)
+                // Also update the EditTextPreference value so it stays in sync
+                findPreference<EditTextPreference>("tailscaleAuthKey")?.text = pastedText
+                updateSubsonicSettingsSummaries()
+                Toast.makeText(ctx, R.string.setting_tailscale_auth_key_pasted, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+        Toast.makeText(ctx, R.string.setting_tailscale_auth_key_clipboard_empty, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun testTailscaleConnection() {
+        val ctx = context ?: return
+        val statusPref = findPreference<Preference>(PREF_TAILSCALE_CONNECTION_STATUS)
+        statusPref?.summary = getString(R.string.setting_testing_connection)
+
+        val credManager = SubsonicCredentialManager(ctx)
+        if (!credManager.isTailscaleConfigured()) {
+            statusPref?.summary = "❌ Tailscale auth key not configured"
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                val tailscale = TailscaleManager(ctx)
+                if (!tailscale.isRunning()) {
+                    statusPref?.summary = "⏳ Starting Tailscale…"
+                    tailscale.start(credManager.getTailscaleAuthKey(), credManager.getTailscaleHostname())
+                }
+                val ip = tailscale.getIP()
+                if (ip.isNotBlank()) {
+                    statusPref?.summary = "✅ Connected — IP: $ip"
+                } else {
+                    statusPref?.summary = "⚠️ Running but no IP assigned yet"
+                }
+            } catch (e: Exception) {
+                logger.exception(TAG, "Tailscale test failed", e)
+                statusPref?.summary = "❌ ${e.message ?: "Unknown error"}"
+            }
+        }
+    }
+
+    private fun testSubsonicConnection() {
+        val ctx = context ?: return
+        val statusPref = findPreference<Preference>(PREF_SUBSONIC_CONNECTION_STATUS)
+        statusPref?.summary = getString(R.string.setting_testing_connection)
+
+        val credManager = SubsonicCredentialManager(ctx)
+        if (!credManager.isConfigured()) {
+            statusPref?.summary = "❌ Server URL, username, or password not set"
+            return
+        }
+        if (!credManager.isTailscaleConfigured()) {
+            statusPref?.summary = "❌ Tailscale auth key not configured — test Tailscale first"
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                val tailscale = TailscaleManager(ctx)
+                if (!tailscale.isRunning()) {
+                    statusPref?.summary = "⏳ Starting Tailscale first…"
+                    tailscale.start(credManager.getTailscaleAuthKey(), credManager.getTailscaleHostname())
+                }
+
+                statusPref?.summary = "⏳ Pinging Subsonic server…"
+                val apiClient = SubsonicApiClient(credManager, tailscale)
+                val pingOk = apiClient.ping()
+                if (pingOk) {
+                    // Try fetching artist count for extra info
+                    try {
+                        val artists = apiClient.getArtists()
+                        val artistCount = artists.index.sumOf { it.artist.size }
+                        statusPref?.summary = "✅ Connected — $artistCount artists found"
+                    } catch (_: Exception) {
+                        statusPref?.summary = "✅ Connected (ping OK)"
+                    }
+                } else {
+                    statusPref?.summary = "❌ Server responded but ping failed — check credentials"
+                }
+            } catch (e: Exception) {
+                logger.exception(TAG, "Subsonic test failed", e)
+                val msg = e.message ?: "Unknown error"
+                statusPref?.summary = "❌ $msg"
+            }
+        }
     }
 
     private fun getSharedPrefs(): SharedPrefs {
